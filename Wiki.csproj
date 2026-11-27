@@ -5,4 +5,13 @@
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Launcher/Generated/Tables/**/*.cs" />
+    <Compile Include="../Launcher/Generated/Texts/**/*.cs" />
+    <Compile Include="../Launcher/Generated/SlkTables.g.cs" />
+    <Compile Include="../Launcher/Generated/Lighting.g.cs" />
+    <Compile Include="../Launcher/Generated/Lighting/**/*.cs" />
+    <Compile Include="../Launcher/GameCore/L4_Composition/Game/Environment/SceneLighting.cs" Link="Linked/SceneLighting.cs" />
+    <Compile Include="../Launcher/Generated/TextTables.g.cs" />
+  </ItemGroup>
 </Project>

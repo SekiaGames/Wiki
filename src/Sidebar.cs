@@ -22,8 +22,8 @@ public static class Catalog
         new() { Id = "models", Label = "模型库", Glyph = "▤", Group = "媒体", Title = "模型库", Sub = "按目录浏览全部模型，含 portrait 版本。" },
         new() { Id = "sounds", Label = "音效", Glyph = "♪", Group = "媒体", Title = "音效", Sub = "单位语音、战斗音效与环境声。" },
         new() { Id = "textures", Label = "贴图", Glyph = "▩", Group = "媒体", Title = "贴图", Sub = "地形贴图、图标与界面素材。" },
-        new() { Id = "tables", Label = "表格", Glyph = "▦", Group = "数据", Title = "表格", Sub = "Tables/ 下的原始数据表，可做交叉核对。" },
-        new() { Id = "texts", Label = "文本", Glyph = "≡", Group = "数据", Title = "文本", Sub = "Texts/ 下的本地化字符串与图标字段。" },
+        new() { Id = "tables", Label = "表格", Glyph = "▦", Group = "数据", Title = "表格", Sub = "导出端生成的配置表（SlkTables），可做交叉核对。" },
+        new() { Id = "texts", Label = "文本", Glyph = "≡", Group = "数据", Title = "文本", Sub = "导出端生成的本地化字符串（TextTables）。" },
     };
 
     public static CategoryDef Get(string id)

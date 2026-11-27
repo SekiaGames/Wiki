@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using WorldEditor.Game.Generated;
 
 public sealed class Table
 {
@@ -135,8 +136,8 @@ public static class Data
 
     public static void Warm()
     {
-        TableFiles = FileNames(Assets.ListDir("Tables", false, ".json"));
-        TextFiles = FileNames(Assets.ListDir("Texts", false, ".json"));
+        TableFiles = SlkTables.All.Keys.OrderBy(key => key, StringComparer.OrdinalIgnoreCase).ToList();
+        TextFiles = TextTables.All.Keys.OrderBy(key => key, StringComparer.OrdinalIgnoreCase).ToList();
         LoadUnits();
         LoadAbilities();
         LoadDoodads();
@@ -145,25 +146,19 @@ public static class Data
         LoadUpgrades();
     }
 
-    public static Table LoadTableFile(string relative)
+    public static Table LoadTableFile(string key)
     {
-        return string.IsNullOrEmpty(relative) ? null : ParseTable(relative);
+        return string.IsNullOrEmpty(key) ? null : FromSlk(key);
     }
 
-    public static Dictionary<string, string> LoadTextFile(string relative)
+    public static Dictionary<string, string> LoadTextFile(string key)
     {
         Dictionary<string, string> result = new();
-        if (string.IsNullOrEmpty(relative)) return result;
+        if (string.IsNullOrEmpty(key) || !TextTables.All.TryGetValue(key, out var table)) return result;
 
-        Variant payload = Assets.ReadJson(relative);
-        if (payload.VariantType != Variant.Type.Dictionary) return result;
-
-        Godot.Collections.Dictionary root = payload.AsGodotDictionary();
-        if (!root.ContainsKey("keys")) return result;
-
-        foreach (KeyValuePair<Variant, Variant> pair in root["keys"].AsGodotDictionary())
+        for (int i = 0; i < table.Keys.Length; i++)
         {
-            result[pair.Key.AsString()] = pair.Value.AsString();
+            result[table.Keys[i]] = table.Values[i];
         }
         return result;
     }
@@ -173,13 +168,6 @@ public static class Data
         Models ??= BuildMedia(".glb");
         Sounds ??= BuildMedia(".wav");
         Textures ??= BuildMedia(".png");
-    }
-
-    static List<string> FileNames(Godot.Collections.Array paths)
-    {
-        List<string> result = new();
-        foreach (Variant path in paths) result.Add(path.AsString());
-        return result;
     }
 
     static string Base(string path)
@@ -221,40 +209,31 @@ public static class Data
     {
         if (Tables.TryGetValue(suffix, out Table cached)) return cached;
 
-        string match = TableFiles.FirstOrDefault(path =>
-        {
-            string name = Base(path);
-            return name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
-                   && !name.StartsWith("Custom", StringComparison.OrdinalIgnoreCase)
-                   && !name.StartsWith("Melee", StringComparison.OrdinalIgnoreCase);
-        });
+        string name = TrimSuffix(suffix);
+        string match = SlkTables.All.Keys
+            .Where(key => key.EndsWith(name, StringComparison.OrdinalIgnoreCase))
+            .Where(key => !key.StartsWith("Custom", StringComparison.OrdinalIgnoreCase)
+                          && !key.StartsWith("Melee", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(key => key.Length)
+            .ThenBy(key => key, StringComparer.Ordinal)
+            .FirstOrDefault();
 
-        Table table = match == null ? null : ParseTable(match);
+        Table table = match == null ? null : FromSlk(match);
         Tables[suffix] = table;
         return table;
     }
 
-    static Table ParseTable(string relative)
+    static string TrimSuffix(string name)
     {
-        Variant payload = Assets.ReadJson(relative);
-        if (payload.VariantType != Variant.Type.Dictionary) return null;
+        return name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? name[..^5] : name;
+    }
 
-        Godot.Collections.Dictionary root = payload.AsGodotDictionary();
-        Table table = new();
+    static Table FromSlk(string key)
+    {
+        if (!SlkTables.All.TryGetValue(key, out var source)) return null;
 
-        Godot.Collections.Array columns = root["columns"].AsGodotArray();
-        table.Columns = new string[columns.Count];
-        for (int i = 0; i < columns.Count; i++) table.Columns[i] = columns[i].AsString();
-
-        if (!root.ContainsKey("rows")) return table;
-        foreach (Variant rowVariant in root["rows"].AsGodotArray())
-        {
-            Godot.Collections.Array cells = rowVariant.AsGodotArray();
-            string[] row = new string[cells.Count];
-            for (int i = 0; i < cells.Count; i++) row[i] = cells[i].AsString();
-            table.Rows.Add(row);
-        }
-
+        Table table = new() { Columns = (string[])source.Columns.Clone() };
+        foreach (string row in source.Rows) table.Rows.Add(row.Split('\t'));
         return table;
     }
 
@@ -262,23 +241,21 @@ public static class Data
     {
         if (TextFamilies.TryGetValue(suffix, out Dictionary<string, string> cached)) return cached;
 
-        IEnumerable<string> files = TextFiles
-            .Where(path => Base(path).EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(path => VariantRank(Base(path)))
-            .ThenBy(path => path);
+        string name = TrimSuffix(suffix);
+        IEnumerable<string> files = TextTables.All.Keys
+            .Where(key => key.EndsWith(name, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(VariantRank)
+            .ThenBy(key => key.Length)
+            .ThenBy(key => key, StringComparer.Ordinal);
 
         Dictionary<string, string> merged = new();
         foreach (string file in files)
         {
-            Variant payload = Assets.ReadJson(file);
-            if (payload.VariantType != Variant.Type.Dictionary) continue;
-            Godot.Collections.Dictionary root = payload.AsGodotDictionary();
-            if (!root.ContainsKey("keys")) continue;
-
-            foreach (KeyValuePair<Variant, Variant> pair in root["keys"].AsGodotDictionary())
+            var table = TextTables.All[file];
+            for (int i = 0; i < table.Keys.Length; i++)
             {
-                string key = pair.Key.AsString();
-                if (!merged.ContainsKey(key)) merged[key] = pair.Value.AsString();
+                string key = table.Keys[i];
+                if (!merged.ContainsKey(key)) merged[key] = table.Values[i];
             }
         }
 
@@ -294,9 +271,18 @@ public static class Data
         return 0;
     }
 
+    static readonly System.Text.RegularExpressions.Regex ColorMarkup =
+        new(@"\|c[0-9a-fA-F]{8}|\|r", System.Text.RegularExpressions.RegexOptions.Compiled);
+
     static string Clean(string text)
     {
-        return string.IsNullOrEmpty(text) ? "" : text.Replace("|n", " · ").Replace("|c", "").Trim();
+        if (string.IsNullOrEmpty(text)) return "";
+
+        text = ColorMarkup.Replace(text, "").Replace("|n|n", " · ").Replace("|n", " · ");
+        while (text.Contains(" ·  · ")) text = text.Replace(" ·  · ", " · ");
+        if (text.StartsWith(" · ")) text = text[3..];
+        if (text.EndsWith(" · ")) text = text[..^3];
+        return text.Trim();
     }
 
     static int Int(string text)

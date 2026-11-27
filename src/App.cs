@@ -72,7 +72,7 @@ public partial class App : Control
                  {
                      "res://assets/shaders/war3_model_opaque.gdshader",
                      "res://assets/fallback/missing_texture.png",
-                     "res://extract/Tables/UnitsunitUI.json",
+                     "res://extract/Units/Human/Footman/Footman.glb",
                      "res://extract/Units/Human/Footman/Footman.tscn",
                  })
         {

@@ -52,19 +52,6 @@ public static class Assets
         return parsed;
     }
 
-    public static Variant ReadJsonRes(string resPath)
-    {
-        if (JsonCache.TryGetValue(resPath, out Variant cached)) return cached;
-
-        if (!FileAccess.FileExists(resPath)) return default;
-        using FileAccess file = FileAccess.Open(resPath, FileAccess.ModeFlags.Read);
-        if (file == null) return default;
-
-        Variant parsed = Json.ParseString(file.GetAsText());
-        JsonCache[resPath] = parsed;
-        return parsed;
-    }
-
     public static Godot.Collections.Array ListDir(string relative, bool recursive, string extension, int limit = 0)
     {
         Godot.Collections.Array result = new();

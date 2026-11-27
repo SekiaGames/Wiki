@@ -73,17 +73,17 @@ public partial class OverviewPage : Page
     {
         return category switch
         {
-            "units" => (Data.Units?.Count, "来自 Tables/*UnitUI.json"),
-            "abilities" => (Data.Abilities?.Count, "来自 Tables/*AbilityData.json"),
-            "doodads" => (Data.Doodads?.Count, "来自 Tables/*Doodads.json"),
-            "destructables" => (Data.Destructables?.Count, "来自 Tables/*DestructableData.json"),
-            "items" => (Data.Items?.Count, "来自 Tables/*ItemData.json"),
-            "upgrades" => (Data.Upgrades?.Count, "来自 Tables/*UpgradeData.json"),
+            "units" => (Data.Units?.Count, "来自生成的 UnitUI 表"),
+            "abilities" => (Data.Abilities?.Count, "来自生成的 AbilityData 表"),
+            "doodads" => (Data.Doodads?.Count, "来自生成的 Doodads 表"),
+            "destructables" => (Data.Destructables?.Count, "来自生成的 DestructableData 表"),
+            "items" => (Data.Items?.Count, "来自生成的 ItemData 表"),
+            "upgrades" => (Data.Upgrades?.Count, "来自生成的 UpgradeData 表"),
             "models" => (Data.Models?.Count, "extract 内全部 .glb"),
             "sounds" => (Data.Sounds?.Count, "extract 内全部 .wav"),
             "textures" => (Data.Textures?.Count, "extract 内全部 .png"),
-            "tables" => (Data.TableFiles?.Count, "Tables/ 下全部 .json"),
-            "texts" => (Data.TextFiles?.Count, "Texts/ 下全部 .json"),
+            "tables" => (Data.TableFiles?.Count, "Launcher/Generated 全部配置表"),
+            "texts" => (Data.TextFiles?.Count, "Launcher/Generated 全部文本表"),
             _ => (null, "后续阶段接入"),
         };
     }
@@ -99,8 +99,8 @@ public partial class OverviewPage : Page
         box.AddChild(Ui.Label("数据源", 11, Ui.Dim));
         box.AddChild(Kv("extract.pck", Assets.PackMounted ? Assets.PckPath : "未挂载"));
         box.AddChild(Kv("资源根", "res://extract"));
-        box.AddChild(Kv("表格", Data.TableFiles == null ? "—" : $"{Data.TableFiles.Count} 个 json"));
-        box.AddChild(Kv("文本", Data.TextFiles == null ? "—" : $"{Data.TextFiles.Count} 个 json"));
+        box.AddChild(Kv("表格", Data.TableFiles == null ? "—" : $"{Data.TableFiles.Count} 张表"));
+        box.AddChild(Kv("文本", Data.TextFiles == null ? "—" : $"{Data.TextFiles.Count} 张表"));
         return panel;
     }
 

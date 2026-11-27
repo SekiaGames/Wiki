@@ -1,7 +1,8 @@
 # War3 Asset Wiki（Godot 版）
 
-只读资源预览器。唯一数据源是仓库根目录的 `extract.pck`（模型 / 材质 / 动画 / 音效 / 贴图 / 表 / 文本）。
-不依赖 `Extract/` 工程目录，不写入、不复制、不生成索引。
+只读资源预览器。美术资源来自仓库根目录的 `extract.pck`（模型 / 材质 / 动画 / 音效 / 贴图），
+配置表 / 文本 / 光照来自 `Launcher/Generated` 的导出代码——两边都是编译期引用，不复制、不缓存、不生成索引。
+不依赖 `Extract/` 工程目录。
 
 ## 运行
 
@@ -15,7 +16,10 @@ macOS 用 `GODOT_BIN` 指定 Godot 路径，默认找 `~/Applications/Godot_mono
 
 - `.tscn` 引用的是 `res://extract/.../X.glb`、`X.mat0.tres`，这些在 pck 里是**已导入的二进制**（`.scn` / `.ctex`）
 - `res://assets/shaders/*.gdshader` 与 `res://assets/fallback/missing_texture.png` 也在 pck 里
-- `Tables` / `Texts` 的 `.json` 在 pck 里是原始文件，`FileAccess` 直接读取
+- pck **只保留美术资源**：`extract.command` 导出时已删除 `Tables` / `Texts` 的 `.json`，配置表 / 文本 / 光照
+  改为 `--table-codegen` / `--text-codegen` 生成到 `Launcher/Generated`，本工程用 `Compile Include` 直接编译进来
+  （`SlkTables.g.cs`、`TextTables.g.cs`、`Tables/**`、`Texts/**`、`Lighting.g.cs`、`Lighting/**`）
+- 光照采样复用 `Launcher/GameCore/L4_Composition/Game/Environment/SceneLighting.cs`，与游戏内同一套昼夜插值
 
 启动时 `ProjectSettings.LoadResourcePack("../extract.pck")` 挂载。目录枚举直接遍历 pck 内的
 `res://extract`（`DirAccess` 可列 pck 目录），并把导出的 `.import` / `.remap` 存根还原成逻辑文件名
@@ -35,6 +39,7 @@ Wiki/
    ├─ App.cs                 外壳：侧栏 / 顶栏 / 路由，另含 --shot / --inspect / --pack 调试入口
    ├─ Assets.cs              pck 挂载、文本与 json 读取、目录遍历、贴图与音效加载
    ├─ Data.cs                表与文本合并：单位 / 技能 / 装饰物 / 可破坏物 / 物品 / 升级 / 媒体索引
+   ├─ Lighting.cs            昼夜光照：读 Launcher/Generated 的 DayNight，采样交给 SceneLighting
    ├─ Ui.cs                  配色、字体、控件工厂
    ├─ Sidebar.cs             12 个分类导航 + 计数
    ├─ Page.cs                页面基类、页头、空状态、未接入分类
@@ -50,19 +55,21 @@ Wiki/
 
 | 面板 | 来源 |
 |---|---|
-| 单位 | `Tables/UnitsunitUI.json` + `UnitsUnitData` / `UnitsUnitBalance` / `UnitsUnitAbilities` |
-| 单位中文名 / 图标 | `Texts/*UnitStrings.json`（`<id>.Name`）、`Texts/*UnitFunc.json`（`<id>.Art`） |
-| 技能 | `Tables/UnitsAbilityData.json` + `Texts/*AbilityStrings.json` / `*AbilityFunc.json` |
-| 装饰物 | `Tables/DoodadsDoodads.json` + `Texts/UIWorldEditStrings.json`（`WorldEditStrings.<Name>`） |
-| 可破坏物 | `Tables/UnitsDestructableData.json` + `Texts/UIWorldEditGameStrings.json`（`WorldEditStrings.<Name>`） |
-| 物品 | `Tables/UnitsItemData.json` + `Texts/*ItemStrings.json`（`<id>.Name` / `.Ubertip` / `.Description`）、`*ItemFunc.json`（`<id>.Art`） |
-| 升级 | `Tables/UnitsUpgradeData.json` + `Texts/*UpgradeStrings.json`（`.Name` 与 `.Ubertip` 都是逐级列表）、`*UpgradeFunc.json`（`.Art` 逐级图标） |
-| 升级效果中文名 | `Texts/UIUnitEditorData.json` 的 `upgradeEffect.*` → `Texts/UIWorldEditStrings.json` |
-| 表格 / 文本 | 直接浏览 `Tables/*.json`、`Texts/*.json` 原始内容 |
+| 单位 | `SlkTables.UnitsunitUI` + `UnitsUnitData` / `UnitsUnitBalance` / `UnitsUnitAbilities` |
+| 单位中文名 / 图标 | `TextTables.*UnitStrings`（`<id>.Name`）、`*UnitFunc`（`<id>.Art`） |
+| 技能 | `SlkTables.UnitsAbilityData` + `TextTables.*AbilityStrings` / `*AbilityFunc` |
+| 装饰物 | `SlkTables.DoodadsDoodads` + `TextTables.UIWorldEditStrings`（`WorldEditStrings.<Name>`） |
+| 可破坏物 | `SlkTables.UnitsDestructableData` + `TextTables.UIWorldEditGameStrings`（`WorldEditStrings.<Name>`） |
+| 物品 | `SlkTables.UnitsItemData` + `TextTables.*ItemStrings`（`<id>.Name` / `.Ubertip` / `.Description`）、`*ItemFunc`（`<id>.Art`） |
+| 升级 | `SlkTables.UnitsUpgradeData` + `TextTables.*UpgradeStrings`（`.Name` 与 `.Ubertip` 都是逐级列表）、`*UpgradeFunc`（`.Art` 逐级图标） |
+| 升级效果中文名 | `TextTables.UIUnitEditorData` 的 `upgradeEffect.*` → `TextTables.UIWorldEditStrings` |
+| 表格 / 文本 | 直接浏览 `SlkTables.All` / `TextTables.All` 里的原始行与键值 |
 | 模型 / 音效 / 贴图 | 递归扫描 pck 内 `extract/` 下的 `.glb` / `.wav` / `.mp3` / `.png` |
+| 光照 | `DayNight.Environments`（`Launcher/Generated/Lighting`）+ `SceneLighting` 采样 |
 
-表名与文本名都按**后缀**匹配（`UnitUI.json`、`UnitStrings.json`），不写死完整文件名——Extract 侧改前缀
+表名与文本名都按**后缀**匹配（`UnitUI`、`UnitStrings`），不写死完整键名——Extract 侧改前缀
 （`MeleeV0` / `CustomV0` / `CustomV1`）时不会失效。文本合并顺序：无前缀 → `Melee` → `CustomV1` → `CustomV0`。
+表若同时存在多份，取键名最短的那份（`UnitsunitUI` 优先于 `MeleeV0UnitsNotUsedunitUI`）。
 
 ## 已知限制
 
